@@ -1,0 +1,1352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ROADAWARE — Intelligent Highway & Road-Train Safety Ecosystem</title>
+  <style>
+    :root {
+      --navy: #13293D;
+      --navy-deep: #0B1926;
+      --navy-card: #19354F;
+      --green: #4A8B45;
+      --green-bright: #5CB056;
+      --green-glow: rgba(74, 139, 69, 0.25);
+      --light: #F8FAFC;
+      --white: #FFFFFF;
+      --slate: #475569;
+      --border: #E2E8F0;
+      --safe: #22C55E;
+      --amber: #F59E0B;
+      --danger: #EF4444;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--navy-deep);
+      color: var(--white);
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    /* Navigation */
+    nav {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(11, 25, 38, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 14px 5%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: var(--white);
+    }
+
+    .brand-mark {
+      width: 38px;
+      height: 38px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, var(--green), #2E612B);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 20px;
+      letter-spacing: -1px;
+      box-shadow: 0 0 18px var(--green-glow);
+    }
+
+    .brand-text {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+    }
+
+    .brand-text span { color: var(--green-bright); }
+
+    .nav-links {
+      display: flex;
+      gap: 24px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .nav-links a {
+      color: #CBD5E1;
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 500;
+      transition: color 0.2s;
+    }
+
+    .nav-links a:hover { color: var(--white); }
+
+    .nav-badge {
+      background: rgba(74, 139, 69, 0.2);
+      border: 1px solid var(--green);
+      color: #86EFAC;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    /* Hero & Interactive 3D Canvas */
+    .hero-section {
+      position: relative;
+      background: radial-gradient(circle at 70% 30%, #193752 0%, var(--navy-deep) 70%);
+      padding: 28px 5% 44px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .hero-header {
+      max-width: 1280px;
+      margin: 0 auto 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 20px;
+    }
+
+    .hero-title-group { max-width: 720px; }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.4px;
+      color: #86EFAC;
+      margin-bottom: 10px;
+    }
+
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--safe);
+      box-shadow: 0 0 10px var(--safe);
+    }
+
+    h1 {
+      font-size: clamp(28px, 4vw, 44px);
+      line-height: 1.15;
+      font-weight: 800;
+      margin-bottom: 10px;
+    }
+
+    h1 span { color: var(--green-bright); }
+
+    .hero-sub {
+      color: #CBD5E1;
+      font-size: 15px;
+      max-width: 640px;
+    }
+
+    /* 3D Viewport Container */
+    .viewport-wrap {
+      max-width: 1280px;
+      margin: 0 auto;
+      position: relative;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: #07111A;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    }
+
+    #corridorCanvas {
+      width: 100%;
+      height: 540px;
+      display: block;
+      cursor: grab;
+    }
+
+    #corridorCanvas:active { cursor: grabbing; }
+
+    /* HUD Overlays */
+    .hud-top {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      right: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      pointer-events: none;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .hud-card {
+      background: rgba(11, 25, 38, 0.86);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      padding: 10px 14px;
+      pointer-events: auto;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .status-light {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--safe);
+      box-shadow: 0 0 10px var(--safe);
+    }
+
+    .signal-legend {
+      display: flex;
+      gap: 14px;
+      font-size: 12px;
+      color: #CBD5E1;
+      margin-top: 6px;
+      flex-wrap: wrap;
+    }
+
+    .hud-controls {
+      position: absolute;
+      bottom: 14px;
+      left: 14px;
+      right: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      pointer-events: none;
+    }
+
+    .control-group {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      background: rgba(11, 25, 38, 0.88);
+      backdrop-filter: blur(10px);
+      padding: 8px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      pointer-events: auto;
+    }
+
+    button.ctrl-btn {
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--white);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 8px 13px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s;
+    }
+
+    button.ctrl-btn:hover { background: rgba(255, 255, 255, 0.15); }
+    button.ctrl-btn.active {
+      background: var(--green);
+      border-color: var(--green-bright);
+      color: var(--white);
+    }
+
+    button.ctrl-btn.danger-btn.active {
+      background: var(--danger);
+      border-color: #FCA5A5;
+    }
+
+    /* Sections */
+    .section-light {
+      background: var(--light);
+      color: var(--navy);
+      padding: 72px 5%;
+    }
+
+    .section-dark {
+      background: var(--navy);
+      color: var(--white);
+      padding: 72px 5%;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+    }
+
+    .section-head {
+      margin-bottom: 36px;
+      max-width: 720px;
+    }
+
+    .section-tag {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.4px;
+      color: var(--green);
+      margin-bottom: 8px;
+    }
+
+    .section-dark .section-tag { color: #86EFAC; }
+
+    h2 {
+      font-size: clamp(24px, 3vw, 34px);
+      font-weight: 800;
+      margin-bottom: 10px;
+      line-height: 1.2;
+    }
+
+    .section-desc {
+      color: var(--slate);
+      font-size: 15px;
+    }
+
+    .section-dark .section-desc { color: #CBD5E1; }
+
+    /* Interactive 10km GIS Corridor Map */
+    .gis-panel {
+      background: var(--navy-deep);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.25);
+    }
+
+    .gis-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .gis-track {
+      position: relative;
+      padding: 36px 16px 28px;
+      background: rgba(255, 255, 255, 0.03);
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      overflow-x: auto;
+    }
+
+    .pole-nodes {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      min-width: 860px;
+      position: relative;
+    }
+
+    .pole-nodes::before {
+      content: "";
+      position: absolute;
+      top: 22px;
+      left: 24px;
+      right: 24px;
+      height: 4px;
+      background: linear-gradient(90deg, var(--green), #22C55E);
+      border-radius: 4px;
+      z-index: 1;
+    }
+
+    .pole-node {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      cursor: pointer;
+      width: 68px;
+      transition: transform 0.15s;
+    }
+
+    .pole-node:hover { transform: translateY(-3px); }
+
+    .pole-dot {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: var(--navy-card);
+      border: 3px solid var(--safe);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 12px;
+      color: var(--white);
+      box-shadow: 0 0 14px rgba(34, 197, 94, 0.35);
+      transition: all 0.2s;
+    }
+
+    .pole-node.master .pole-dot {
+      border-color: #38BDF8;
+      background: #0F2942;
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.45);
+    }
+
+    .pole-node.selected .pole-dot {
+      transform: scale(1.15);
+      background: var(--green);
+    }
+
+    .pole-node.alert .pole-dot {
+      border-color: var(--danger);
+      background: #7F1D1D;
+      box-shadow: 0 0 18px rgba(239, 68, 68, 0.65);
+    }
+
+    .pole-node.caution .pole-dot {
+      border-color: var(--amber);
+      background: #78350F;
+    }
+
+    .pole-label {
+      margin-top: 8px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #E2E8F0;
+    }
+
+    .pole-km {
+      font-size: 10px;
+      color: #94A3B8;
+    }
+
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px;
+      margin-top: 20px;
+    }
+
+    .tele-card {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+
+    .tele-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: #94A3B8;
+      margin-bottom: 4px;
+    }
+
+    .tele-val {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--white);
+    }
+
+    /* Hazard & Architecture Grids */
+    .grid-5 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 18px;
+    }
+
+    .card-light {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px;
+      box-shadow: 0 4px 16px rgba(19, 41, 61, 0.04);
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .card-light:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 12px 26px rgba(19, 41, 61, 0.09);
+    }
+
+    .card-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      background: rgba(74, 139, 69, 0.12);
+      color: var(--green);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 18px;
+      margin-bottom: 14px;
+    }
+
+    .card-light h3 {
+      font-size: 17px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .card-light p {
+      font-size: 13.5px;
+      color: var(--slate);
+    }
+
+    /* Pipeline Steps */
+    .pipeline {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 18px;
+    }
+
+    .pipe-step {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 14px;
+      padding: 22px;
+    }
+
+    .step-num {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 800;
+      color: #86EFAC;
+      background: rgba(74, 139, 69, 0.22);
+      padding: 3px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    .pipe-step h3 {
+      font-size: 17px;
+      margin-bottom: 6px;
+    }
+
+    .pipe-step p {
+      font-size: 13.5px;
+      color: #CBD5E1;
+    }
+
+    /* Specs Table */
+    .specs-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 18px;
+    }
+
+    .spec-box {
+      background: var(--white);
+      border-left: 4px solid var(--green);
+      border-top: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px 20px;
+    }
+
+    .spec-box strong {
+      display: block;
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--slate);
+      margin-bottom: 4px;
+    }
+
+    .spec-box span {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--navy);
+    }
+
+    footer {
+      background: var(--navy-deep);
+      padding: 48px 5%;
+      text-align: center;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .footer-banner {
+      font-size: clamp(20px, 3vw, 28px);
+      font-weight: 800;
+      letter-spacing: 1px;
+      margin-bottom: 10px;
+    }
+
+    .footer-banner span { color: var(--green-bright); }
+
+    .footer-sub {
+      color: #94A3B8;
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+
+  <nav>
+    <a href="#" class="brand">
+      <div class="brand-mark">A</div>
+      <div class="brand-text">ROAD<span>AWARE</span></div>
+    </a>
+    <div class="nav-links">
+      <a href="#simulation">3D Simulation</a>
+      <a href="#corridor-gis">10 km GIS Telemetry</a>
+      <a href="#hazards">AI Detection</a>
+      <a href="#architecture">System Architecture</a>
+      <a href="#specs">Hardware Specs</a>
+      <span class="nav-badge">Railway-Grade Block Safety</span>
+    </div>
+  </nav>
+
+  <!-- HERO + INTERACTIVE 3D SIMULATION -->
+  <section class="hero-section" id="simulation">
+    <div class="hero-header">
+      <div class="hero-title-group">
+        <div class="eyebrow"><span class="pulse-dot"></span> One AI System. Every Hazard.</div>
+        <h1>Railway-Grade Block Signaling &amp; <span>Guided Road-Train</span> Safety</h1>
+        <p class="hero-sub">
+          Dividing highways and dedicated electric road-train corridors into AI-monitored virtual safety blocks—triggering distinctive lunar-white railway aspect bars, alternating red wig-wag flashers, and automated boom gates before impact.
+        </p>
+      </div>
+    </div>
+
+    <div class="viewport-wrap">
+      <div class="hud-top">
+        <div class="hud-card">
+          <div class="status-pill">
+            <span class="status-light" id="hudStatusLight"></span>
+            <span id="hudStatusText">ALL BLOCKS CLEAR — NORMAL CORRIDOR FLOW</span>
+          </div>
+          <div class="signal-legend">
+            <span><strong>|</strong> Lunar Bar Vertical = Proceed</span>
+            <span><strong>—</strong> Lunar Bar Horizontal = Stop</span>
+            <span><strong>●●</strong> Twin Red Wig-Wag = Rail/Hazard Lock</span>
+          </div>
+        </div>
+        <div class="hud-card" style="font-size: 12px; color: #CBD5E1;">
+          <strong>Drag</strong> to orbit · <strong>Scroll</strong> to zoom · Real-time Block Telemetry
+        </div>
+      </div>
+
+      <canvas id="corridorCanvas"></canvas>
+
+      <div class="hud-controls">
+        <div class="control-group">
+          <button class="ctrl-btn active" id="btnClear" onclick="setScenario('clear')">Clear Corridor</button>
+          <button class="ctrl-btn danger-btn" id="btnWildlife" onclick="setScenario('wildlife')">Trigger Wildlife (Elephant)</button>
+          <button class="ctrl-btn danger-btn" id="btnTruck" onclick="setScenario('truck')">Trigger Stalled Truck</button>
+          <button class="ctrl-btn" id="btnFog" onclick="toggleFog()">Dense Fog: OFF</button>
+          <button class="ctrl-btn" id="btnAudio" onclick="toggleAudio()">Crossing Bell: OFF</button>
+        </div>
+        <div class="control-group">
+          <button class="ctrl-btn active" id="camOverview" onclick="setCameraView('overview')">Corridor Overview</button>
+          <button class="ctrl-btn" id="camGantry" onclick="setCameraView('gantry')">Rail Signal Gantry</button>
+          <button class="ctrl-btn" id="camTrain" onclick="setCameraView('train')">Road-Train Lane</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- INTERACTIVE 10 KM GIS CORRIDOR MAP -->
+  <section class="section-dark" id="corridor-gis">
+    <div class="container">
+      <div class="section-head">
+        <div class="section-tag">10 km Deployment Architecture</div>
+        <h2>Live 10 km Corridor GIS &amp; Pole Telemetry</h2>
+        <p class="section-desc">
+          Each 10 km highway segment deploys <strong>1 Master Pole (KM 0.0)</strong> and <strong>10 Basic Edge Poles</strong> spaced at 1 km intervals with overlapping 500 m radar coverage. Click any pole or inject a simulated corridor hazard below.
+        </p>
+      </div>
+
+      <div class="gis-panel">
+        <div class="gis-toolbar">
+          <div style="font-size: 14px; font-weight: 700;" id="gisBanner">
+            Mesh Link: ACTIVE (LoRa/RF + 5G Backhaul) · 11/11 Poles Online
+          </div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button class="ctrl-btn active" onclick="simulateGisHazard(-1)">All Poles Normal</button>
+            <button class="ctrl-btn danger-btn" onclick="simulateGisHazard(6)">Simulate Hazard at Pole P-06 (KM 6.0)</button>
+            <button class="ctrl-btn danger-btn" onclick="simulateGisHazard(3)">Simulate Hazard at Pole P-03 (KM 3.0)</button>
+          </div>
+        </div>
+
+        <div class="gis-track">
+          <div class="pole-nodes" id="poleNodesContainer"></div>
+        </div>
+
+        <div class="telemetry-grid" id="telemetryDetails"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 EDGE AI HAZARD CLASSES -->
+  <section class="section-light" id="hazards">
+    <div class="container">
+      <div class="section-head">
+        <div class="section-tag">Detect · Understand · Warn</div>
+        <h2>Five Real-Time Edge AI Hazard Classes</h2>
+        <p class="section-desc">
+          On-pole vision sensors and mmWave radar fuse telemetry locally in milliseconds—functioning reliably through night, heavy rain, and zero-visibility highway fog.
+        </p>
+      </div>
+
+      <div class="grid-5">
+        <div class="card-light">
+          <div class="card-icon">01</div>
+          <h3>Wildlife Crossings</h3>
+          <p>Detects elephants, cattle, and forest fauna approaching highway or road-train corridors and alerts forest officials + upstream signals.</p>
+        </div>
+        <div class="card-light">
+          <div class="card-icon">02</div>
+          <h3>Pedestrians</h3>
+          <p>Identifies vulnerable road users near blind curves, village crossings, and bus bays before drivers have line-of-sight.</p>
+        </div>
+        <div class="card-light">
+          <div class="card-icon">03</div>
+          <h3>Crowds &amp; Gatherings</h3>
+          <p>Recognizes sudden roadside gatherings or accident bystanders and locks upstream virtual blocks to amber/red caution.</p>
+        </div>
+        <div class="card-light">
+          <div class="card-icon">04</div>
+          <h3>Stalled Vehicles</h3>
+          <p>Flags stationary trucks or broken-down vehicles in active lanes and triggers railway-style stop bars upstream.</p>
+        </div>
+        <div class="card-light">
+          <div class="card-icon">05</div>
+          <h3>Road Obstructions</h3>
+          <p>Detects landslides, fallen trees, debris, and waterlogging across both standard lanes and guided transit tracks.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- END-TO-END ARCHITECTURE -->
+  <section class="section-dark" id="architecture">
+    <div class="container">
+      <div class="section-head">
+        <div class="section-tag">System Pipeline</div>
+        <h2>End-to-End Detection to Dispatch Architecture</h2>
+        <p class="section-desc">
+          Zero cloud dependency for life-critical local braking warnings, paired with full regional command center visibility.
+        </p>
+      </div>
+
+      <div class="pipeline">
+        <div class="pipe-step">
+          <span class="step-num">STAGE 01</span>
+          <h3>On-Pole Edge AI Sensing</h3>
+          <p>AI optical cameras, all-weather mmWave radar, and precision GPS continuously scan a 500 m radius around each pole.</p>
+        </div>
+        <div class="pipe-step">
+          <span class="step-num">STAGE 02</span>
+          <h3>Railway Block Logic &amp; Signals</h3>
+          <p>Local controller switches lunar-white bar signals, twin red wig-wag flashers, in-road LED waves, and automated boom gates.</p>
+        </div>
+        <div class="pipe-step">
+          <span class="step-num">STAGE 03</span>
+          <h3>Master Pole &amp; 5G/LoRa Mesh</h3>
+          <p>Sub-second pole-to-pole LoRa/RF mesh cascades warnings upstream while the Master Pole syncs telemetry via 5G/Fiber.</p>
+        </div>
+        <div class="pipe-step">
+          <span class="step-num">STAGE 04</span>
+          <h3>Multi-Agency Dispatch</h3>
+          <p>Automatically alerts Highway Patrol, Ambulance Services, Forest Department, and National Highway Control Rooms.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HARDWARE SPECS -->
+  <section class="section-light" id="specs">
+    <div class="container">
+      <div class="section-head">
+        <div class="section-tag">Field-Ready Engineering</div>
+        <h2>Smart Pole Hardware Specifications</h2>
+        <p class="section-desc">
+          Engineered for autonomous off-grid highway deployment across national corridors and wildlife zones.
+        </p>
+      </div>
+
+      <div class="specs-grid">
+        <div class="spec-box">
+          <strong>Detection Coverage</strong>
+          <span>500 m Radius per Pole</span>
+        </div>
+        <div class="spec-box">
+          <strong>Corridor Topology</strong>
+          <span>1 Master + 10 Basic Poles / 10 km</span>
+        </div>
+        <div class="spec-box">
+          <strong>Autonomous Power</strong>
+          <span>High-Efficiency Solar + LiFePO4</span>
+        </div>
+        <div class="spec-box">
+          <strong>Compute Architecture</strong>
+          <span>On-Pole Low-Latency Edge AI</span>
+        </div>
+        <div class="spec-box">
+          <strong>Sensor Fusion</strong>
+          <span>AI Vision + mmWave Radar + GPS</span>
+        </div>
+        <div class="spec-box">
+          <strong>Communications</strong>
+          <span>LoRa/RF Mesh + 5G / Fiber</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="footer-banner">SAFER ROADS. <span>STRONGER INDIA.</span></div>
+    <div class="footer-sub">ROADAWARE — Intelligent Highway &amp; Guided Road-Train Safety Ecosystem</div>
+  </footer>
+
+  <!-- Interactive 3D Canvas Engine (Self-Contained WebGL / 2.5D Isometric-Perspective Renderer with Zero External Dependencies) -->
+  <script>
+    const canvas = document.getElementById('corridorCanvas');
+    const ctx = canvas.getContext('2d');
+
+    let width, height;
+    function resize() {
+      const rect = canvas.getBoundingClientRect();
+      width = canvas.width = rect.width * window.devicePixelRatio;
+      height = canvas.height = rect.height * window.devicePixelRatio;
+      ctx.setTransform(window.devicePixelRatio, 0, 0, window.devicePixelRatio, 0, 0);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // Simulation State
+    let scenario = 'clear'; // 'clear' | 'wildlife' | 'truck'
+    let fogEnabled = false;
+    let audioEnabled = false;
+    let cameraView = 'overview'; // 'overview' | 'gantry' | 'train'
+    let yaw = 0;
+    let pitch = 0.58;
+    let zoom = 1.0;
+    let isDragging = false;
+    let lastX = 0, lastY = 0;
+
+    // Camera interaction
+    canvas.addEventListener('mousedown', e => { isDragging = true; lastX = e.clientX; lastY = e.clientY; });
+    window.addEventListener('mouseup', () => isDragging = false);
+    window.addEventListener('mousemove', e => {
+      if (!isDragging) return;
+      yaw += (e.clientX - lastX) * 0.006;
+      pitch = Math.max(0.28, Math.min(0.95, pitch + (e.clientY - lastY) * 0.005));
+      lastX = e.clientX;
+      lastY = e.clientY;
+    });
+    canvas.addEventListener('wheel', e => {
+      e.preventDefault();
+      zoom = Math.max(0.7, Math.min(1.65, zoom - e.deltaY * 0.0008));
+    }, { passive: false });
+
+    function setCameraView(view) {
+      cameraView = view;
+      document.querySelectorAll('#camOverview, #camGantry, #camTrain').forEach(b => b.classList.remove('active'));
+      if (view === 'overview') {
+        yaw = 0; pitch = 0.58; zoom = 1.0;
+        document.getElementById('camOverview').classList.add('active');
+      } else if (view === 'gantry') {
+        yaw = -0.35; pitch = 0.42; zoom = 1.38;
+        document.getElementById('camGantry').classList.add('active');
+      } else if (view === 'train') {
+        yaw = 0.42; pitch = 0.50; zoom = 1.28;
+        document.getElementById('camTrain').classList.add('active');
+      }
+    }
+
+    function setScenario(mode) {
+      scenario = mode;
+      document.getElementById('btnClear').classList.toggle('active', mode === 'clear');
+      document.getElementById('btnWildlife').classList.toggle('active', mode === 'wildlife');
+      document.getElementById('btnTruck').classList.toggle('active', mode === 'truck');
+
+      const light = document.getElementById('hudStatusLight');
+      const text = document.getElementById('hudStatusText');
+      if (mode === 'clear') {
+        light.style.background = '#22C55E';
+        light.style.boxShadow = '0 0 10px #22C55E';
+        text.textContent = 'ALL BLOCKS CLEAR — LUNAR VERTICAL PROCEED';
+      } else if (mode === 'wildlife') {
+        light.style.background = '#EF4444';
+        light.style.boxShadow = '0 0 12px #EF4444';
+        text.textContent = 'BLOCK 03 LOCKED: WILDLIFE DETECTED — WIG-WAG & BOOM ACTIVE';
+      } else {
+        light.style.background = '#EF4444';
+        light.style.boxShadow = '0 0 12px #EF4444';
+        text.textContent = 'BLOCK 03 LOCKED: STALLED TRUCK — ROAD-TRAIN & LANES HALTED';
+      }
+    }
+
+    function toggleFog() {
+      fogEnabled = !fogEnabled;
+      const btn = document.getElementById('btnFog');
+      btn.classList.toggle('active', fogEnabled);
+      btn.textContent = fogEnabled ? 'Dense Fog: ON (Radar Active)' : 'Dense Fog: OFF';
+    }
+
+    // Web Audio Railway Crossing Bell
+    let audioCtx = null;
+    let bellTimer = 0;
+    function toggleAudio() {
+      audioEnabled = !audioEnabled;
+      const btn = document.getElementById('btnAudio');
+      btn.classList.toggle('active', audioEnabled);
+      btn.textContent = audioEnabled ? 'Crossing Bell: ON' : 'Crossing Bell: OFF';
+      if (audioEnabled && !audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+    }
+
+    function playBell() {
+      if (!audioEnabled || !audioCtx) return;
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const now = audioCtx.currentTime;
+      [880, 1320].forEach((freq, idx) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.05 / (idx + 1), now);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.35);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.36);
+      });
+    }
+
+    // 3D Projection Helper
+    function project(x, y, z) {
+      const cw = canvas.getBoundingClientRect().width;
+      const ch = canvas.getBoundingClientRect().height;
+      // Rotate Y (yaw)
+      const cosY = Math.cos(yaw), sinY = Math.sin(yaw);
+      const rx = x * cosY - z * sinY;
+      const rz = x * sinY + z * cosY;
+      // Tilt X (pitch)
+      const cosP = Math.cos(pitch), sinP = Math.sin(pitch);
+      const ry = y * cosP - rz * sinP;
+      const tz = y * sinP + rz * cosP + 680;
+      const scale = (620 * zoom) / Math.max(120, tz);
+      return {
+        x: cw * 0.5 + rx * scale,
+        y: ch * 0.54 - ry * scale,
+        s: scale,
+        z: tz
+      };
+    }
+
+    function drawPoly(pts, fill, stroke = null, lineWidth = 1) {
+      ctx.beginPath();
+      pts.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+      ctx.closePath();
+      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+      if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lineWidth; ctx.stroke(); }
+    }
+
+    // Entities
+    let roadTrainZ = -340;
+    let roadTrainSpeed = 1.6;
+    let cars = [
+      { x: -115, z: -260, speed: 2.1, color: '#E2E8F0' },
+      { x: -55, z: -120, speed: 1.85, color: '#38BDF8' },
+      { x: -115, z: 80, speed: 2.0, color: '#CBD5E1' }
+    ];
+    let boomAngle = 0; // 0 = open (up), 1 = closed (horizontal)
+    let elephantX = -220;
+
+    function render(time) {
+      const cw = canvas.getBoundingClientRect().width;
+      const ch = canvas.getBoundingClientRect().height;
+      ctx.clearRect(0, 0, cw, ch);
+
+      // Sky / Night Backdrop
+      const bgGrad = ctx.createLinearGradient(0, 0, 0, ch);
+      bgGrad.addColorStop(0, '#060E17');
+      bgGrad.addColorStop(1, '#102438');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, cw, ch);
+
+      const hazardActive = scenario !== 'clear';
+      const targetBoom = hazardActive ? 1 : 0;
+      boomAngle += (targetBoom - boomAngle) * 0.08;
+
+      if (hazardActive && time - bellTimer > 650) {
+        playBell();
+        bellTimer = time;
+      }
+
+      // Ground Base
+      drawPoly([
+        project(-420, 0, -450),
+        project(420, 0, -450),
+        project(420, 0, 450),
+        project(-420, 0, 450)
+      ], '#0B1824');
+
+      // Virtual Safety Blocks (Block 01, Block 02, Block 03)
+      const blocks = [
+        { z1: -420, z2: -140, label: 'BLOCK 01', state: 'safe' },
+        { z1: -140, z2: 140, label: 'BLOCK 02', state: hazardActive ? 'caution' : 'safe' },
+        { z1: 140, z2: 420, label: 'BLOCK 03', state: hazardActive ? 'danger' : 'safe' }
+      ];
+
+      blocks.forEach(b => {
+        const tint = b.state === 'danger'
+          ? 'rgba(239, 68, 68, 0.22)'
+          : b.state === 'caution'
+          ? 'rgba(245, 158, 11, 0.16)'
+          : 'rgba(74, 139, 69, 0.14)';
+        const border = b.state === 'danger' ? '#EF4444' : b.state === 'caution' ? '#F59E0B' : '#4A8B45';
+        drawPoly([
+          project(-175, 0.5, b.z1),
+          project(185, 0.5, b.z1),
+          project(185, 0.5, b.z2),
+          project(-175, 0.5, b.z2)
+        ], tint, border, 1.2);
+      });
+
+      // Highway Asphalt (Left Corridor: x -165 to -15)
+      drawPoly([
+        project(-165, 1, -420),
+        project(-15, 1, -420),
+        project(-15, 1, 420),
+        project(-165, 1, 420)
+      ], '#182635', '#334155', 1);
+
+      // Dashed Highway Lane Divider
+      for (let z = -390; z <= 390; z += 48) {
+        drawPoly([
+          project(-92, 1.5, z),
+          project(-88, 1.5, z),
+          project(-88, 1.5, z + 22),
+          project(-92, 1.5, z + 22)
+        ], 'rgba(255,255,255,0.45)');
+      }
+
+      // Dedicated Guided Road-Train Track (Right Corridor: x +35 to +175)
+      drawPoly([
+        project(35, 1, -420),
+        project(175, 1, -420),
+        project(175, 1, 420),
+        project(35, 1, 420)
+      ], '#112233', '#4A8B45', 1.5);
+
+      // Glowing Guide Rails for Road-Train
+      [70, 140].forEach(rx => {
+        const p1 = project(rx, 2, -420);
+        const p2 = project(rx, 2, 420);
+        ctx.beginPath();
+        ctx.moveTo(p1.x, p1.y);
+        ctx.lineTo(p2.x, p2.y);
+        ctx.strokeStyle = hazardActive ? '#F59E0B' : '#5CB056';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+      });
+
+      // In-Road Stopping Wave Studs
+      const pulsePhase = Math.floor(time / 120) % 12;
+      for (let i = 0; i < 12; i++) {
+        const sz = -380 + i * 68;
+        const activeWave = hazardActive ? ((11 - i) === pulsePhase) : (i === pulsePhase);
+        const col = hazardActive
+          ? (activeWave ? '#EF4444' : 'rgba(239,68,68,0.3)')
+          : (activeWave ? '#4ADE80' : 'rgba(74,139,69,0.35)');
+        [-160, -20, 40, 170].forEach(sx => {
+          const sp = project(sx, 2, sz);
+          ctx.beginPath();
+          ctx.arc(sp.x, sp.y, Math.max(2, 3.2 * sp.s), 0, Math.PI * 2);
+          ctx.fillStyle = col;
+          ctx.fill();
+        });
+      }
+
+      // ROADAWARE Smart Poles on Median (x = 10)
+      [-280, 0, 280].forEach((pz, idx) => {
+        // Radar Pulse Ring
+        const ringR = ((time * 0.08 + idx * 55) % 165);
+        const ringAlpha = Math.max(0, 1 - ringR / 165) * 0.55;
+        const poleAlert = (idx === 2 && hazardActive) || (idx === 1 && hazardActive);
+        const ringColor = (idx === 2 && hazardActive)
+          ? `rgba(239, 68, 68, ${ringAlpha})`
+          : (idx === 1 && hazardActive)
+          ? `rgba(245, 158, 11, ${ringAlpha})`
+          : `rgba(74, 139, 69, ${ringAlpha})`;
+
+        ctx.beginPath();
+        for (let a = 0; a <= Math.PI * 2 + 0.2; a += 0.25) {
+          const rp = project(10 + Math.cos(a) * ringR, 2, pz + Math.sin(a) * ringR);
+          a === 0 ? ctx.moveTo(rp.x, rp.y) : ctx.lineTo(rp.x, rp.y);
+        }
+        ctx.strokeStyle = ringColor;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Pole Shaft
+        const base = project(10, 0, pz);
+        const top = project(10, 88, pz);
+        ctx.beginPath();
+        ctx.moveTo(base.x, base.y);
+        ctx.lineTo(top.x, top.y);
+        ctx.strokeStyle = '#94A3B8';
+        ctx.lineWidth = Math.max(3, 5 * base.s);
+        ctx.stroke();
+
+        // Vertical LED Status Strip on Pole
+        const ledBot = project(10, 26, pz);
+        const ledTop = project(10, 68, pz);
+        ctx.beginPath();
+        ctx.moveTo(ledBot.x, ledBot.y);
+        ctx.lineTo(ledTop.x, ledTop.y);
+        ctx.strokeStyle = (idx === 2 && hazardActive) ? '#EF4444' : (idx === 1 && hazardActive) ? '#F59E0B' : '#22C55E';
+        ctx.lineWidth = Math.max(2, 3.5 * base.s);
+        ctx.stroke();
+
+        // Solar Panel Top
+        drawPoly([
+          project(-2, 90, pz - 12),
+          project(22, 95, pz - 12),
+          project(22, 95, pz + 12),
+          project(-2, 90, pz + 12)
+        ], '#1E3A8A', '#60A5FA', 1);
+      });
+
+      // Overhead Railway Signal Gantry at z = 95 (Protecting Block 03)
+      const gz = 95;
+      const gLeftBase = project(-172, 0, gz);
+      const gLeftTop = project(-172, 108, gz);
+      const gRightBase = project(182, 0, gz);
+      const gRightTop = project(182, 108, gz);
+
+      ctx.strokeStyle = '#64748B';
+      ctx.lineWidth = Math.max(3, 5 * gLeftBase.s);
+      ctx.beginPath();
+      ctx.moveTo(gLeftBase.x, gLeftBase.y);
+      ctx.lineTo(gLeftTop.x, gLeftTop.y);
+      ctx.lineTo(gRightTop.x, gRightTop.y);
+      ctx.lineTo(gRightBase.x, gRightBase.y);
+      ctx.stroke();
+
+      // Lunar-White Railway Aspect Signal Heads (Above Highway & Above Road-Train)
+      [-90, 105].forEach(hx => {
+        const boxCenter = project(hx, 108, gz);
+        const bw = 26 * boxCenter.s;
+        const bh = 32 * boxCenter.s;
+        ctx.fillStyle = '#090D16';
+        ctx.strokeStyle = '#94A3B8';
+        ctx.lineWidth = 1.5;
+        ctx.fillRect(boxCenter.x - bw / 2, boxCenter.y - bh / 2, bw, bh);
+        ctx.strokeRect(boxCenter.x - bw / 2, boxCenter.y - bh / 2, bw, bh);
+
+        // White Aspect Bar (Vertical = Proceed, Horizontal = Stop)
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = Math.max(2.5, 4 * boxCenter.s);
+        ctx.beginPath();
+        if (hazardActive) {
+          ctx.moveTo(boxCenter.x - bw * 0.32, boxCenter.y);
+          ctx.lineTo(boxCenter.x + bw * 0.32, boxCenter.y);
+        } else {
+          ctx.moveTo(boxCenter.x, boxCenter.y - bh * 0.32);
+          ctx.lineTo(boxCenter.x, boxCenter.y + bh * 0.32);
+        }
+        ctx.stroke();
+      });
+
+      // Twin Alternating Red Wig-Wag Flashers + St. Andrew's Cross on Gantry
+      const wigLeft = project(28, 92, gz);
+      const wigRight = project(46, 92, gz);
+      const flashToggle = Math.floor(time / 320) % 2 === 0;
+      const rRad = Math.max(3.5, 5.5 * wigLeft.s);
+
+      ctx.beginPath();
+      ctx.arc(wigLeft.x, wigLeft.y, rRad, 0, Math.PI * 2);
+      ctx.fillStyle = (hazardActive && flashToggle) ? '#EF4444' : '#3F1518';
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(wigRight.x, wigRight.y, rRad, 0, Math.PI * 2);
+      ctx.fillStyle = (hazardActive && !flashToggle) ? '#EF4444' : '#3F1518';
+      ctx.fill();
+
+      // Automated Red-and-White Boom Barrier at z = 110
+      const pivot = project(180, 26, 110);
+      const armLen = 335 * (1 - boomAngle * 0.02);
+      const tipX = 180 - Math.cos((1 - boomAngle) * 1.38) * armLen;
+      const tipY = 26 + Math.sin((1 - boomAngle) * 1.38) * armLen;
+      const tip = project(tipX, tipY, 110);
+      ctx.beginPath();
+      ctx.moveTo(pivot.x, pivot.y);
+      ctx.lineTo(tip.x, tip.y);
+      ctx.strokeStyle = hazardActive ? '#EF4444' : '#E2E8F0';
+      ctx.lineWidth = Math.max(3, 5 * pivot.s);
+      ctx.stroke();
+
+      // Update & Draw Highway Cars
+      cars.forEach(car => {
+        const shouldStop = hazardActive && car.z > -40 && car.z < 85;
+        const targetSpd = shouldStop ? 0 : car.speed;
+        car.z += targetSpd;
+        if (car.z > 410) car.z = -410;
+
+        const cBase = project(car.x, 4, car.z);
+        const w = 22 * cBase.s;
+        const h = 14 * cBase.s;
+        ctx.fillStyle = car.color;
+        ctx.fillRect(cBase.x - w / 2, cBase.y - h, w, h);
+        // Brake lights
+        if (shouldStop) {
+          ctx.fillStyle = '#EF4444';
+          ctx.fillRect(cBase.x - w * 0.45, cBase.y - h * 0.4, w * 0.9, 3 * cBase.s);
+        }
+      });
+
+      // Update & Draw Articulated 3-Pod Electric Road-Train
+      const trainShouldStop = hazardActive && roadTrainZ > -140 && roadTrainZ < 45;
+      roadTrainSpeed += ((trainShouldStop ? 0 : 1.75) - roadTrainSpeed) * 0.06;
+      roadTrainZ += roadTrainSpeed;
+      if (roadTrainZ > 430) roadTrainZ = -440;
+
+      [0, -58, -116].forEach((offset, podIdx) => {
+        const pz = roadTrainZ + offset;
+        if (pz < -440 || pz > 430) return;
+        drawPoly([
+          project(82, 4, pz - 22),
+          project(128, 4, pz - 22),
+          project(128, 4, pz + 22),
+          project(82, 4, pz + 22)
+        ], '#1E3A5F');
+        drawPoly([
+          project(84, 24, pz - 20),
+          project(126, 24, pz - 20),
+          project(126, 24, pz + 20),
+          project(84, 24, pz + 20)
+        ], podIdx === 0 ? '#4A8B45' : '#2563EB', '#93C5FD', 1);
+      });
+
+      // Draw Active Hazard in Block 03 (z = 240)
+      if (scenario === 'wildlife') {
+        elephantX += 0.55;
+        if (elephantX > 190) elephantX = -190;
+        const ep = project(elephantX, 18, 240);
+        const ew = 42 * ep.s;
+        const eh = 28 * ep.s;
+        // Stylized Elephant Silhouette + AI Bounding Box
+        ctx.fillStyle = '#64748B';
+        ctx.fillRect(ep.x - ew / 2, ep.y - eh / 2, ew, eh);
+        ctx.strokeStyle = '#EF4444';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(ep.x - ew * 0.65, ep.y - eh * 0.65, ew * 1.3, eh * 1.3);
+        ctx.fillStyle = '#FCA5A5';
+        ctx.font = `bold ${Math.max(10, Math.round(11 * ep.s))}px sans-serif`;
+        ctx.fillText('AI: WILDLIFE 99.4%', ep.x - ew * 0.65, ep.y - eh * 0.78);
+      } else if (scenario === 'truck') {
+        const tp = project(-65, 18, 240);
+        const tw = 38 * tp.s;
+        const th = 30 * tp.s;
+        ctx.fillStyle = '#F59E0B';
+        ctx.fillRect(tp.x - tw / 2, tp.y - th / 2, tw, th);
+        ctx.strokeStyle = '#EF4444';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(tp.x - tw * 0.68, tp.y - th * 0.68, tw * 1.36, th * 1.36);
+        ctx.fillStyle = '#FCA5A5';
+        ctx.font = `bold ${Math.max(10, Math.round(11 * tp.s))}px sans-serif`;
+        ctx.fillText('AI: STALLED VEHICLE', tp.x - tw * 0.68, tp.y - th * 0.8);
+      }
+
+      // Fog Overlay
+      if (fogEnabled) {
+        ctx.fillStyle = 'rgba(203, 213, 225, 0.34)';
+        ctx.fillRect(0, 0, cw, ch);
+      }
+
+      requestAnimationFrame(render);
+    }
+    requestAnimationFrame(render);
+
+    // Interactive 10 km GIS Telemetry Data (1 Master + 10 Basic Poles)
+    const poles = Array.from({ length: 11 }, (_, i) => ({
+      id: i === 0 ? 'M-00' : `P-${String(i).padStart(2, '0')}`,
+      role: i === 0 ? 'Master Edge Controller' : 'Basic Sensor Pole',
+      km: `${i}.0 km`,
+      battery: `${94 - (i % 5)}% (LiFePO4)`,
+      radar: '500 m Active',
+      status: 'Nominal'
+    }));
+
+    let selectedPole = 0;
+    let hazardPole = -1;
+
+    function renderGis() {
+      const container = document.getElementById('poleNodesContainer');
+      container.innerHTML = '';
+      poles.forEach((p, idx) => {
+        const node = document.createElement('div');
+        let cls = 'pole-node';
+        if (idx === 0) cls += ' master';
+        if (idx === selectedPole) cls += ' selected';
+        if (hazardPole === idx) cls += ' alert';
+        else if (hazardPole > 0 && idx === hazardPole - 1) cls += ' caution';
+
+        node.className = cls;
+        node.onclick = () => { selectedPole = idx; renderGis(); };
+        node.innerHTML = `
+          <div class="pole-dot">${p.id}</div>
+          <div class="pole-label">${idx === 0 ? 'MASTER' : 'POLE ' + idx}</div>
+          <div class="pole-km">${p.km}</div>
+        `;
+        container.appendChild(node);
+      });
+
+      const active = poles[selectedPole];
+      let stateText = 'CLEAR — Lunar Vertical Bar';
+      if (hazardPole === selectedPole) stateText = 'HAZARD LOCK — Red Wig-Wag & Boom Gate';
+      else if (hazardPole > 0 && selectedPole === hazardPole - 1) stateText = 'UPSTREAM CAUTION — Diagonal Caution Bar';
+
+      document.getElementById('telemetryDetails').innerHTML = `
+        <div class="tele-card"><div class="tele-label">Selected Node</div><div class="tele-val">${active.id} (${active.km})</div></div>
+        <div class="tele-card"><div class="tele-label">Node Role</div><div class="tele-val">${active.role}</div></div>
+        <div class="tele-card"><div class="tele-label">Signal State</div><div class="tele-val">${stateText}</div></div>
+        <div class="tele-card"><div class="tele-label">Power &amp; Radar</div><div class="tele-val">${active.battery} · ${active.radar}</div></div>
+      `;
+    }
+
+    function simulateGisHazard(poleIdx) {
+      hazardPole = poleIdx;
+      if (poleIdx >= 0) selectedPole = poleIdx;
+      const banner = document.getElementById('gisBanner');
+      if (poleIdx < 0) {
+        banner.textContent = 'Mesh Link: ACTIVE (LoRa/RF + 5G Backhaul) · 11/11 Poles Online';
+        banner.style.color = '#FFFFFF';
+      } else {
+        banner.textContent = `ALERT CASCADE: Hazard at Pole P-0${poleIdx} -> Upstream Caution at P-0${poleIdx - 1} -> Master M-00 Dispatching`;
+        banner.style.color = '#FCA5A5';
+      }
+      renderGis();
+    }
+
+    renderGis();
+  </script>
+</body>
+</html>
